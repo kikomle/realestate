@@ -1,0 +1,18 @@
+# Exclude private third-party source assets, heavy local Blender files, and test artifacts from Vercel uploads
+assets/source/
+assets/blender/
+assets/geometry/apartments.json
+assets/geometry/stage2/private/
+assets/geometry/stage2/L00-sheet-review.md
+assets/geometry/stage3/
+src/data/
+video/
+reports/
+tests/
+.next/
+.next-exterior-preview/
+.venv/
+.venv-bim/
+playwright-report/
+test-results/
+coverage/

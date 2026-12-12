@@ -23,6 +23,7 @@ from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CALIB_PATH = os.path.join(ROOT, "assets/geometry/mocire-h-3d-calibration.json")
+OSM_PATH = os.path.join(ROOT, "assets/geometry/zadar-osm-buildings.json")
 TEX_DIR = os.path.join(ROOT, "assets/blender/materials/mocire")
 BLEND_OUT = os.path.join(ROOT, "assets/blender/mocire_h.blend")
 GLB_OUT = os.path.join(ROOT, "public/models/mocire-h/mocire_h.glb")
@@ -676,35 +677,28 @@ def main():
     builder = Builder(scene)
 
     # ------------------------------------------------------------------
-    # 1. REAL MOČIRE ZADAR SURROUNDINGS + J1 & J2 + AERIAL HOUSE BOXES
-    # Verified directly against Sigma July 2025 drone photo (mocire-zadar-h-v2-1.jpg)
-    # and J1/J2 aerial composites (Mocire_J-Zadar-0036..0047):
-    # - Building H long axis runs NW–SE (X=0..64.8), South/SW facade (Y=0) faces the street
-    # - J1 (shorter SE twin, 40m) & J2 (longer NW twin, 54m) stand directly SOUTH/SW across
-    #   the front perimeter road, oriented perpendicular (NE–SW along Y)
-    # - Grey-white commercial complex stands immediately SE of J1 (right foreground of drone photo)
-    # - Twin 6-story white apartments stand SE/East of Building H
-    # - Dense Mediterranean pine woodland + sea of terracotta-roofed houses sit North/NE behind H
+    # 1. FINISHED MOČIRE H + J1/J2 PAVED SITE ISLAND (COVERS SATELLITE CONSTRUCTION DIRT)
+    # Trimmed neatly to the actual development parcel so the real Esri World Imagery
+    # aerial satellite photo (1400m x 1400m) + 598 real OpenStreetMap 3D Zadar buildings
+    # surround the site seamlessly all the way to Borik Marina & the Adriatic Sea!
     # ------------------------------------------------------------------
-    # Vast Mediterranean ground plane so horizon melts smoothly into golden-hour fog (no visible edges)
+    # Green landscaped site parcel border (neatly masks raw dirt around Building H & J1/J2)
     bm = bmesh.new()
-    add_box(bm, -420.0, -360.0, -0.60, W + 400.0, D + 360.0, -0.20)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm, mats["lawn"], "SITE", uv_tile=36.0, confidence=0.4)
+    add_box(bm, -14.0, -101.0, -0.22, W + 16.0, D + 18.0, -0.11)
+    builder.add_mesh("B00", "L00", "NONE", "site", bm, mats["lawn"], "SITE", uv_tile=10.0, confidence=0.5)
 
     # Paved approach road (Ulica Asje Petričić between H and J1/J2), side streets, and J1/J2 plaza
     bm = bmesh.new()
-    add_box(bm, -32.0, -35.0, -0.20, W + 34.0, -5.0, -0.02)
-    add_box(bm, -18.0, -5.0, -0.19, W + 18.0, D + 14.0, -0.05)
-    # Main NW–SE perimeter road separating Building H (NE) from J2 & J1 (SW)
-    add_box(bm, -260.0, -35.0, -0.20, W + 240.0, -23.0, -0.03)
-    # Pedestrian promenade running along Building H's North side & flanking West/East
-    add_box(bm, -120.0, D + 8.0, -0.19, W + 120.0, D + 13.5, -0.04)
-    add_box(bm, -12.0, -104.0, -0.20, -4.0, -23.0, -0.04)
-    add_box(bm, 64.0, -104.0, -0.20, 72.0, -23.0, -0.03)
-    add_box(bm, W + 14.0, -35.0, -0.20, W + 23.0, D + 65.0, -0.03)
-    # J2 & J1 shared central courtyard plaza + SW surface parking court (exact match to mocire-zadar-h-1 & h-8!)
-    add_box(bm, -4.0, -98.0, -0.19, 64.0, -35.0, -0.04)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm, mats["asphalt"], "SITE", uv_tile=10.0, confidence=0.5)
+    add_box(bm, -13.0, -35.0, -0.15, W + 15.0, -5.0, -0.02)
+    add_box(bm, -12.0, -5.0, -0.15, W + 12.0, D + 13.5, -0.05)
+    # Main NW–SE perimeter road along the development frontage
+    add_box(bm, -16.0, -35.0, -0.15, W + 18.0, -23.0, -0.03)
+    # Side walkways & J2/J1 shared central courtyard plaza + SW surface parking court
+    add_box(bm, -12.0, D + 8.0, -0.15, W + 12.0, D + 13.5, -0.04)
+    add_box(bm, -12.0, -100.0, -0.15, -4.0, -23.0, -0.04)
+    add_box(bm, 64.0, -100.0, -0.15, 72.0, -23.0, -0.03)
+    add_box(bm, -4.0, -98.0, -0.15, 64.0, -35.0, -0.04)
+    builder.add_mesh("B00", "L00", "NONE", "site", bm, mats["asphalt"], "SITE", uv_tile=10.0, confidence=0.55)
 
     # Permeable grass-grid parking bays (travne rešetke, iconic in Mocire_H-Zadar_006 & _007!)
     bm_gp = bmesh.new()
@@ -720,7 +714,7 @@ def main():
         add_box(bm_paint, px - 0.06, -15.8, 0.002, px + 0.06, -10.4, 0.012)
     add_box(bm_paint, -4.0, -15.8, 0.002, CORE_X0 - 2.6, -15.68, 0.012)
     add_box(bm_paint, CORE_X1 + 2.6, -15.8, 0.002, W + 4.0, -15.68, 0.012)
-    for rx in range(-90, int(W) + 90, 9):
+    for rx in range(-12, int(W) + 14, 9):
         add_box(bm_paint, rx, -29.6, -0.025, rx + 4.0, -29.45, -0.012)
     builder.add_mesh("B00", "L00", "NONE", "site", bm_paint, mats["road_paint"], "SITE", uv_tile=4.0, confidence=0.4)
 
@@ -732,10 +726,10 @@ def main():
 
     # Concrete sidewalks, kerbs & pedestrian promenades
     bm_kerb = bmesh.new()
-    add_box(bm_kerb, -32.0, -23.0, -0.05, W + 34.0, -21.0, 0.10)
+    add_box(bm_kerb, -13.0, -23.0, -0.05, W + 15.0, -21.0, 0.10)
     add_box(bm_kerb, -12.0, -10.4, -0.04, CORE_X0 - 2.2, -9.7, 0.10)
     add_box(bm_kerb, CORE_X1 + 2.2, -10.4, -0.04, W + 12.0, -9.7, 0.10)
-    add_box(bm_kerb, -18.0, D + 5.2, -0.05, W + 18.0, D + 7.8, 0.08)
+    add_box(bm_kerb, -12.0, D + 5.2, -0.05, W + 12.0, D + 7.8, 0.08)
     builder.add_mesh("B00", "L00", "NONE", "site", bm_kerb, mats["concrete"], "SITE", uv_tile=4.0, confidence=0.45)
 
     # L00 Ground-floor Private Terraces (exact tiled depths from floor-prizemlje.png)
@@ -899,69 +893,74 @@ def main():
     builder.add_mesh("B02", "L00", "NONE", "site", bm_j_stone, mats["stone_wall"], "MOČIRE_J1_J2", uv_tile=2.5, confidence=0.8)
 
     # ------------------------------------------------------------------
-    # 1C. SURROUNDING NEIGHBORHOOD BOXES FROM AERIAL PHOTOS (mocire-zadar-h-1.jpg & 0042)
-    # Exact compass layout verified directly from mocire-zadar-h-1.jpg:
-    # - Long grey-white commercial/school complex immediately SE/East of J1 (X=74..136, Y=-94..-38)
-    # - Twin 5–6 story white apartment boxes immediately East/SE of Building H (X=W+26..W+86, Y=-18..+14)
-    # - Large cream gabled industrial hall NW/West of J2 (X=-56..-18, Y=-96..-64, seen far right of h-1.jpg!)
-    # - Dalmatian terracotta-roofed houses: SW beyond J1/J2 (toward sea) & North behind H's pine belt
+    # 1C. REAL 3D ZADAR NEIGHBORHOOD FROM OPENSTREETMAP (598 EXACT FOOTPRINTS!)
+    # Every real neighboring house, Centar Mocire complex, twin white apartments,
+    # and sports hall extruded directly onto its pixel-aligned satellite footprint!
+    # Tagged B03__L00__NONE__site__* so the viewer can toggle Earth context cleanly.
     # ------------------------------------------------------------------
     bm_h_cream = bmesh.new()
     bm_h_white = bmesh.new()
     bm_h_grey = bmesh.new()
     bm_h_roof = bmesh.new()
-    bm_hall = bmesh.new()
+    bm_h_flat = bmesh.new()
 
-    # Long commercial/school complex immediately SE/East of J1 across the side street (h-1.jpg middle-left & v2-6 left!)
-    add_box(bm_h_white, 74.0, -56.0, -0.1, 108.0, -38.0, 7.6)
-    add_box(bm_h_grey, 76.0, -96.0, -0.1, 138.0, -64.0, 8.6)
-    add_box(bm_h_white, 112.0, -60.0, -0.1, 138.0, -40.0, 7.2)
+    def add_osm_extrusion(bm_wall, bm_roof_target, pts_2d, h_wall, pitched=False, z0=-0.35):
+        n = len(pts_2d)
+        if n < 3:
+            return
+        # Ensure counter-clockwise winding for outward-facing wall normals
+        signed_a = sum(
+            pts_2d[i][0] * pts_2d[(i + 1) % n][1] - pts_2d[(i + 1) % n][0] * pts_2d[i][1]
+            for i in range(n)
+        )
+        pts = list(pts_2d) if signed_a > 0 else list(reversed(pts_2d))
+        bot = [bm_wall.verts.new((px, py, z0)) for px, py in pts]
+        top = [bm_wall.verts.new((px, py, h_wall)) for px, py in pts]
+        for i in range(n):
+            j = (i + 1) % n
+            try:
+                bm_wall.faces.new((bot[i], bot[j], top[j], top[i]))
+            except ValueError:
+                pass
 
-    # Twin white modern 5–6 story apartment boxes East/SE of Building H (h-1.jpg bottom-left & v2-4 right!)
-    add_box(bm_h_white, W + 26.0, -16.0, -0.1, W + 50.0, 6.0, 17.5)
-    add_box(bm_h_white, W + 58.0, -14.0, -0.1, W + 82.0, 8.0, 17.5)
+        if pitched and n <= 8:
+            # Clean Dalmatian hipped terracotta roof rising to a slight ridge/peak
+            cx_p = sum(p[0] for p in pts) / n
+            cy_p = sum(p[1] for p in pts) / n
+            rtop = [bm_roof_target.verts.new((px, py, h_wall)) for px, py in pts]
+            peak = bm_roof_target.verts.new((cx_p, cy_p, h_wall + 1.85))
+            for i in range(n):
+                j = (i + 1) % n
+                try:
+                    bm_roof_target.faces.new((rtop[i], rtop[j], peak))
+                except ValueError:
+                    pass
+        else:
+            rtop = [bm_roof_target.verts.new((px, py, h_wall)) for px, py in pts]
+            try:
+                bm_roof_target.faces.new(rtop)
+            except ValueError:
+                pass
 
-    # Large beige/cream gabled industrial hall NW/West of J2 (clearly visible on far right of mocire-zadar-h-1.jpg!)
-    add_pitched_house_box(bm_hall, bm_h_grey, -38.0, -82.0, 36.0, 22.0, 8.2, h_roof=2.6, rot_rad=0.06)
+    if os.path.exists(OSM_PATH):
+        osm_doc = json.load(open(OSM_PATH, encoding="utf-8"))
+        for idx, b in enumerate(osm_doc.get("buildings", [])):
+            pts = b["polygon_m"]
+            kind = b["kind"]
+            hm = b["height_m"]
+            if kind == "commercial":
+                add_osm_extrusion(bm_h_grey, bm_h_flat, pts, hm, pitched=False)
+            elif kind == "apartment":
+                add_osm_extrusion(bm_h_white, bm_h_flat, pts, hm, pitched=False)
+            else:
+                target_wall = bm_h_cream if (idx % 2 == 0) else bm_h_white
+                add_osm_extrusion(target_wall, bm_h_roof, pts, hm, pitched=True)
 
-    # Surrounding Dalmatian residential house boxes with terracotta roofs (from mocire-zadar-h-1.jpg & 0042)
-    houses = [
-        # Seaward / SW cluster directly beyond J2 & J1 toward the coast (background of h-1.jpg & foreground of 0042)
-        (-16.0, -118.0, 12.5, 10.0, 7.4, 0.04, bm_h_cream),
-        (6.0, -120.0, 11.5, 9.5, 6.8, -0.03, bm_h_white),
-        (28.0, -118.0, 13.0, 10.5, 7.8, 0.02, bm_h_cream),
-        (50.0, -116.0, 12.0, 9.5, 7.2, -0.05, bm_h_white),
-        (74.0, -122.0, 12.5, 10.0, 7.5, 0.03, bm_h_cream),
-        (-4.0, -142.0, 13.5, 10.0, 8.0, 0.04, bm_h_white),
-        (22.0, -144.0, 12.0, 9.5, 7.2, -0.03, bm_h_cream),
-        (46.0, -140.0, 13.0, 10.5, 7.6, 0.05, bm_h_white),
-        # Inland / North-NE residential neighborhood behind Building H's pine belt (background of v2-1 & v2-4)
-        (-42.0, D + 56.0, 13.0, 10.0, 7.6, 0.05, bm_h_cream),
-        (-18.0, D + 60.0, 12.0, 9.5, 7.0, -0.04, bm_h_white),
-        (6.0, D + 58.0, 13.5, 10.5, 7.8, 0.02, bm_h_cream),
-        (30.0, D + 62.0, 12.5, 9.5, 7.2, -0.03, bm_h_white),
-        (54.0, D + 58.0, 14.0, 10.5, 8.0, 0.04, bm_h_cream),
-        (78.0, D + 56.0, 12.5, 10.0, 7.4, -0.05, bm_h_white),
-        (-30.0, D + 82.0, 12.5, 10.0, 7.2, 0.03, bm_h_white),
-        (-4.0, D + 84.0, 13.5, 10.0, 7.8, -0.02, bm_h_cream),
-        (22.0, D + 86.0, 12.0, 9.5, 7.0, 0.04, bm_h_white),
-        (48.0, D + 82.0, 13.0, 10.5, 7.6, -0.04, bm_h_cream),
-        (74.0, D + 80.0, 12.5, 9.5, 7.4, 0.02, bm_h_white),
-        # Scattered houses NW across the green meadow & East beyond the twin apartments
-        (-74.0, -48.0, 12.5, 10.0, 7.4, 0.05, bm_h_cream),
-        (-78.0, -14.0, 13.0, 9.5, 7.0, -0.04, bm_h_white),
-        (-72.0, 26.0, 13.5, 10.5, 7.8, 0.02, bm_h_cream),
-        (W + 38.0, 30.0, 13.0, 10.0, 7.6, -0.03, bm_h_cream),
-        (W + 64.0, 26.0, 12.5, 9.5, 7.2, 0.04, bm_h_white),
-    ]
-    for hx, hy, hw, hd, hh, hrot, target_bm in houses:
-        add_pitched_house_box(target_bm, bm_h_roof, hx, hy, hw, hd, hh, h_roof=2.2, rot_rad=hrot)
-
-    builder.add_mesh("B00", "L00", "NONE", "site", bm_h_cream, mats["house_cream"], "NEIGHBORHOOD", uv_tile=5.0, confidence=0.4)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm_h_white, mats["house_white"], "NEIGHBORHOOD", uv_tile=5.0, confidence=0.4)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm_h_grey, mats["house_grey"], "NEIGHBORHOOD", uv_tile=6.0, confidence=0.4)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm_h_roof, mats["roof_terracotta"], "NEIGHBORHOOD", uv_tile=4.0, confidence=0.4)
-    builder.add_mesh("B00", "L00", "NONE", "site", bm_hall, mats["hall_cream"], "NEIGHBORHOOD", uv_tile=6.0, confidence=0.4)
+    builder.add_mesh("B03", "L00", "NONE", "site", bm_h_cream, mats["house_cream"], "NEIGHBORHOOD", uv_tile=5.0, confidence=0.8)
+    builder.add_mesh("B03", "L00", "NONE", "site", bm_h_white, mats["house_white"], "NEIGHBORHOOD", uv_tile=5.0, confidence=0.8)
+    builder.add_mesh("B03", "L00", "NONE", "site", bm_h_grey, mats["house_grey"], "NEIGHBORHOOD", uv_tile=6.0, confidence=0.8)
+    builder.add_mesh("B03", "L00", "NONE", "site", bm_h_roof, mats["roof_terracotta"], "NEIGHBORHOOD", uv_tile=4.0, confidence=0.8)
+    builder.add_mesh("B03", "L00", "NONE", "site", bm_h_flat, mats["roof_gravel"], "NEIGHBORHOOD", uv_tile=6.0, confidence=0.8)
 
     # ------------------------------------------------------------------
     # 2. 1:1 FLOORPLAN-EXACT MOČIRE ZADAR H BUILDING

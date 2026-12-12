@@ -97,22 +97,31 @@ export function FloorPlan2DView({
       </div>
 
       <div
-        className="relative max-w-full overflow-auto rounded-xl border border-white/15 bg-white shadow-2xl"
+        className={`relative max-w-full overflow-auto rounded-xl border border-white/15 shadow-2xl ${
+          activePlan.image_url ? "bg-white" : "bg-[#181715]"
+        }`}
         style={{ maxHeight: "calc(100vh - 220px)" }}
       >
         <div
           className="relative origin-top-left transition-transform duration-200"
           style={{ width: `${Math.round(1080 * zoom)}px` }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={activePlan.image_url}
-            alt={`Tlocrt: ${floor.label}`}
-            width={activePlan.width_px}
-            height={activePlan.height_px}
-            className="block h-auto w-full select-none"
-            draggable={false}
-          />
+          {activePlan.image_url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={activePlan.image_url}
+              alt={`Tlocrt: ${floor.label}`}
+              width={activePlan.width_px}
+              height={activePlan.height_px}
+              className="block h-auto w-full select-none"
+              draggable={false}
+            />
+          ) : (
+            <div
+              className="block w-full bg-[#1f1d1b]"
+              style={{ aspectRatio: `${activePlan.width_px} / ${activePlan.height_px}` }}
+            />
+          )}
           <svg
             viewBox={activePlan.viewBox}
             className="absolute inset-0 h-full w-full"
@@ -128,22 +137,45 @@ export function FloorPlan2DView({
               const fill = isSelected || isHovered ? meta.hoverRgba : isMatched ? meta.fillRgba : "rgba(120,113,108,0.12)";
               const stroke = isSelected || isHovered ? "#ffffff" : isMatched ? meta.strokeHex : "rgba(120,113,108,0.35)";
 
+              // Compute polygon centroid for crisp vector mode labels
+              const pairs = poly.points
+                .trim()
+                .split(/\s+/)
+                .map((p) => p.split(",").map(Number));
+              const cx = pairs.length > 0 ? pairs.reduce((s, p) => s + (p[0] || 0), 0) / pairs.length : 0;
+              const cy = pairs.length > 0 ? pairs.reduce((s, p) => s + (p[1] || 0), 0) / pairs.length : 0;
+
               return (
-                <polygon
-                  key={poly.unitId}
-                  points={poly.points}
-                  fill={fill}
-                  stroke={stroke}
-                  strokeWidth={isSelected || isHovered ? 4 : 2}
-                  vectorEffect="non-scaling-stroke"
-                  className="cursor-pointer transition-colors duration-150"
-                  onMouseEnter={(e) => onHoverUnit({ unit, x: e.clientX, y: e.clientY })}
-                  onMouseMove={(e) => onHoverUnit({ unit, x: e.clientX, y: e.clientY })}
-                  onMouseLeave={() => onHoverUnit(null)}
-                  onClick={() => onSelectUnit(unit)}
-                >
-                  <title>{`${unit.unit_id} · ${unit.status} · ${unit.listing_area_raw} m²`}</title>
-                </polygon>
+                <g key={poly.unitId}>
+                  <polygon
+                    points={poly.points}
+                    fill={fill}
+                    stroke={stroke}
+                    strokeWidth={isSelected || isHovered ? 4 : 2}
+                    vectorEffect="non-scaling-stroke"
+                    className="cursor-pointer transition-colors duration-150"
+                    onMouseEnter={(e) => onHoverUnit({ unit, x: e.clientX, y: e.clientY })}
+                    onMouseMove={(e) => onHoverUnit({ unit, x: e.clientX, y: e.clientY })}
+                    onMouseLeave={() => onHoverUnit(null)}
+                    onClick={() => onSelectUnit(unit)}
+                  >
+                    <title>{`${unit.unit_id} · ${unit.status} · ${unit.listing_area_raw} m²`}</title>
+                  </polygon>
+                  {!activePlan.image_url && pairs.length >= 3 && (
+                    <text
+                      x={cx}
+                      y={cy}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill="#f5f5f4"
+                      fontSize="22"
+                      fontWeight="600"
+                      className="pointer-events-none select-none"
+                    >
+                      {unit.unit_id}
+                    </text>
+                  )}
+                </g>
               );
             })}
           </svg>

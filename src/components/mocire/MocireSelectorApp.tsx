@@ -12,6 +12,7 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  Globe,
   Heart,
   Layers,
   Mail,
@@ -85,6 +86,7 @@ export function MocireSelectorApp({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showAllOverlays, setShowAllOverlays] = useState(true);
+  const [showEarth, setShowEarth] = useState(true);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(initial?.unitId ?? null);
   const [hoverInfo, setHoverInfo] = useState<HoverPointerInfo | null>(null);
@@ -269,6 +271,7 @@ export function MocireSelectorApp({
             selectedUnitId={selectedUnitId}
             hoveredUnitId={hoveredUnitId}
             showAllOverlays={showAllOverlays}
+            showEarth={showEarth}
             onHoverUnit={setHoverInfo}
             onSelectUnit={handleSelectUnit}
             onCompassAngle={setCompassAngle}
@@ -364,7 +367,9 @@ export function MocireSelectorApp({
               { id: "3d", label: "3D Zgrada", short: "3D", icon: Building2 },
               { id: "plan3d", label: "Plan 3D", short: "Plan", icon: Layers },
               { id: "plan2d", label: "Tlocrt 2D", short: "2D", icon: Map },
-              { id: "photos", label: "Fotografije", short: "Foto", icon: Camera },
+              ...(dataset.exterior_photos.length > 0
+                ? [{ id: "photos" as const, label: "Fotografije", short: "Foto", icon: Camera }]
+                : []),
             ] as const
           ).map(({ id, label, short, icon: Icon }) => (
             <button
@@ -686,7 +691,9 @@ export function MocireSelectorApp({
                           <button
                             type="button"
                             onClick={() => handleSelectUnit(unit)}
-                            className="relative flex h-28 w-full items-center justify-center bg-white p-2 text-left"
+                            className={`relative flex h-28 w-full items-center justify-center p-2 text-left ${
+                              unit.unit_plan_url ? "bg-white" : "bg-[#221f1c]"
+                            }`}
                           >
                             <span
                               className={`absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-black/10 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-stone-900 shadow-sm`}
@@ -694,7 +701,7 @@ export function MocireSelectorApp({
                               <span className={`size-1.5 rounded-full ${meta.dotClass}`} />
                               {meta.label}
                             </span>
-                            {unit.unit_plan_url && (
+                            {unit.unit_plan_url ? (
                               /* eslint-disable-next-line @next/next/no-img-element */
                               <img
                                 src={unit.unit_plan_url}
@@ -702,6 +709,31 @@ export function MocireSelectorApp({
                                 loading="lazy"
                                 className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
                               />
+                            ) : (
+                              (() => {
+                                const pts = unit.geometry3d.polygon_m;
+                                const bb = unit.geometry3d.raw_bbox_m;
+                                const pad = 1.2;
+                                const w = Math.max(2, bb.x1 - bb.x0 + pad * 2);
+                                const h = Math.max(2, bb.y1 - bb.y0 + pad * 2);
+                                const polyStr = pts
+                                  .map(([x, y]) => `${(x - bb.x0 + pad).toFixed(2)},${(bb.y1 - y + pad).toFixed(2)}`)
+                                  .join(" ");
+                                return (
+                                  <svg
+                                    viewBox={`0 0 ${w.toFixed(2)} ${h.toFixed(2)}`}
+                                    className="h-20 w-full max-w-[120px] transition-transform duration-200 group-hover:scale-105"
+                                    aria-hidden="true"
+                                  >
+                                    <polygon
+                                      points={polyStr}
+                                      fill={meta.fillRgba}
+                                      stroke={meta.hex}
+                                      strokeWidth="0.32"
+                                    />
+                                  </svg>
+                                );
+                              })()
                             )}
                           </button>
 
@@ -905,6 +937,19 @@ export function MocireSelectorApp({
               )}
               <button
                 type="button"
+                onClick={() => setShowEarth((v) => !v)}
+                title={showEarth ? "Sakrij satelitsku kartu i okolne 3D zgrade" : "Prikaži satelitsku kartu Zadra i okolne 3D zgrade"}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                  showEarth
+                    ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/40"
+                    : "bg-white/5 text-stone-300 hover:bg-white/15"
+                }`}
+              >
+                <Globe className="size-3.5" />
+                <span className="hidden lg:inline">Satelit</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setLightingMood((m) => (m === "golden" ? "day" : "golden"))}
                 title={lightingMood === "golden" ? "Prebaci na dnevno svjetlo" : "Prebaci na zlatni sat"}
                 className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-stone-200 transition hover:bg-white/15 hover:text-white"
@@ -937,17 +982,24 @@ export function MocireSelectorApp({
 
       {/* DYNAMIC COMPASS (BOTTOM-RIGHT, KOZIELSKA STYLE) */}
       {(viewMode === "3d" || viewMode === "plan3d") && (
-        <div
-          className="pointer-events-none fixed right-5 bottom-20 z-30 hidden size-12 items-center justify-center rounded-full border border-white/20 bg-[#191715]/75 text-stone-100 shadow-lg backdrop-blur-xl sm:flex"
-          aria-label="Kompas"
-        >
+        <div className="pointer-events-none fixed right-5 bottom-20 z-30 hidden flex-col items-end gap-2 sm:flex">
           <div
-            className="relative flex size-9 items-center justify-center transition-transform duration-100"
-            style={{ transform: `rotate(${-compassAngle}deg)` }}
+            className="flex size-12 items-center justify-center rounded-full border border-white/20 bg-[#191715]/75 text-stone-100 shadow-lg backdrop-blur-xl"
+            aria-label="Kompas"
           >
-            <span className="absolute -top-0.5 text-[9px] font-bold text-amber-300">N</span>
-            <div className="h-4 w-0.5 rounded-full bg-gradient-to-b from-amber-300 via-white to-stone-500" />
+            <div
+              className="relative flex size-9 items-center justify-center transition-transform duration-100"
+              style={{ transform: `rotate(${-(compassAngle + 50)}deg)` }}
+            >
+              <span className="absolute -top-0.5 text-[9px] font-bold text-amber-300">N</span>
+              <div className="h-4 w-0.5 rounded-full bg-gradient-to-b from-amber-300 via-white to-stone-500" />
+            </div>
           </div>
+          {showEarth && (
+            <span className="rounded-md bg-[#191715]/70 px-2 py-0.5 text-[9px] text-stone-400 backdrop-blur-md">
+              Satelit © Esri · 3D kontekst © OpenStreetMap
+            </span>
+          )}
         </div>
       )}
 

@@ -19,9 +19,9 @@
     ]
   },
   "glb": "mocire_h.glb",
-  "glb_bytes": 5685964,
+  "glb_bytes": 6327496,
   "object_count": 91,
-  "total_triangles": 67040,
+  "total_triangles": 75171,
   "objects": [
     {
       "name": "B00__L00__NONE__site__001",
@@ -32,18 +32,18 @@
       "triangles": 12,
       "bbox_m": {
         "min": [
-          -420.0,
-          -360.0,
-          -0.6
+          -14.0,
+          -101.0,
+          -0.22
         ],
         "max": [
-          464.827,
-          378.86,
-          -0.2
+          80.827,
+          36.86,
+          -0.11
         ]
       },
       "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
+      "confidence": 0.5
     },
     {
       "name": "B00__L00__NONE__site__002",
@@ -51,21 +51,21 @@
       "level": "L00",
       "unit": "NONE",
       "type": "site",
-      "triangles": 96,
+      "triangles": 84,
       "bbox_m": {
         "min": [
-          -260.0,
-          -104.0,
-          -0.2
+          -16.0,
+          -100.0,
+          -0.15
         ],
         "max": [
-          304.827,
-          83.86,
+          82.827,
+          32.36,
           -0.02
         ]
       },
       "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.5
+      "confidence": 0.55
     },
     {
       "name": "B00__L00__NONE__site__003",
@@ -95,15 +95,15 @@
       "level": "L00",
       "unit": "NONE",
       "type": "site",
-      "triangles": 612,
+      "triangles": 396,
       "bbox_m": {
         "min": [
-          -90.0,
+          -12.0,
           -29.6,
           -0.025
         ],
         "max": [
-          157.0,
+          73.0,
           -10.4,
           0.012
         ]
@@ -142,12 +142,12 @@
       "triangles": 48,
       "bbox_m": {
         "min": [
-          -32.0,
+          -13.0,
           -23.0,
           -0.05
         ],
         "max": [
-          98.827,
+          79.827,
           26.66,
           0.1
         ]
@@ -374,116 +374,6 @@
       },
       "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
       "confidence": 0.35
-    },
-    {
-      "name": "B00__L00__NONE__site__017",
-      "building": "B00",
-      "level": "L00",
-      "unit": "NONE",
-      "type": "site",
-      "triangles": 144,
-      "bbox_m": {
-        "min": [
-          -80.492,
-          -148.928,
-          -0.1
-        ],
-        "max": [
-          109.474,
-          107.994,
-          7.9
-        ]
-      },
-      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
-    },
-    {
-      "name": "B00__L00__NONE__site__018",
-      "building": "B00",
-      "level": "L00",
-      "unit": "NONE",
-      "type": "site",
-      "triangles": 192,
-      "bbox_m": {
-        "min": [
-          -84.685,
-          -147.266,
-          -0.1
-        ],
-        "max": [
-          146.827,
-          109.846,
-          17.5
-        ]
-      },
-      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
-    },
-    {
-      "name": "B00__L00__NONE__site__019",
-      "building": "B00",
-      "level": "L00",
-      "unit": "NONE",
-      "type": "site",
-      "triangles": 20,
-      "bbox_m": {
-        "min": [
-          -57.103,
-          -96.0,
-          -0.1
-        ],
-        "max": [
-          138.0,
-          -64.0,
-          10.7
-        ]
-      },
-      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
-    },
-    {
-      "name": "B00__L00__NONE__site__020",
-      "building": "B00",
-      "level": "L00",
-      "unit": "NONE",
-      "type": "site",
-      "triangles": 192,
-      "bbox_m": {
-        "min": [
-          -85.152,
-          -149.391,
-          6.7
-        ],
-        "max": [
-          135.73,
-          110.314,
-          10.1
-        ]
-      },
-      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
-    },
-    {
-      "name": "B00__L00__NONE__site__021",
-      "building": "B00",
-      "level": "L00",
-      "unit": "NONE",
-      "type": "site",
-      "triangles": 12,
-      "bbox_m": {
-        "min": [
-          -56.627,
-          -94.06,
-          -0.1
-        ],
-        "max": [
-          -19.373,
-          -69.94,
-          8.1
-        ]
-      },
-      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
-      "confidence": 0.4
     },
     {
       "name": "B00__L00__NONE__stair__001",
@@ -2020,6 +1910,116 @@
           61.135,
           -35.86,
           12.47
+        ]
+      },
+      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
+      "confidence": 0.8
+    },
+    {
+      "name": "B03__L00__NONE__site__001",
+      "building": "B03",
+      "level": "L00",
+      "unit": "NONE",
+      "type": "site",
+      "triangles": 2780,
+      "bbox_m": {
+        "min": [
+          -426.61,
+          -449.63,
+          -0.35
+        ],
+        "max": [
+          489.94,
+          452.64,
+          9.2
+        ]
+      },
+      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
+      "confidence": 0.8
+    },
+    {
+      "name": "B03__L00__NONE__site__002",
+      "building": "B03",
+      "level": "L00",
+      "unit": "NONE",
+      "type": "site",
+      "triangles": 2856,
+      "bbox_m": {
+        "min": [
+          -423.96,
+          -447.27,
+          -0.35
+        ],
+        "max": [
+          495.68,
+          466.55,
+          24.9
+        ]
+      },
+      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
+      "confidence": 0.8
+    },
+    {
+      "name": "B03__L00__NONE__site__003",
+      "building": "B03",
+      "level": "L00",
+      "unit": "NONE",
+      "type": "site",
+      "triangles": 350,
+      "bbox_m": {
+        "min": [
+          -101.92,
+          -172.52,
+          -0.35
+        ],
+        "max": [
+          470.2,
+          254.92,
+          8.2
+        ]
+      },
+      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
+      "confidence": 0.8
+    },
+    {
+      "name": "B03__L00__NONE__site__004",
+      "building": "B03",
+      "level": "L00",
+      "unit": "NONE",
+      "type": "site",
+      "triangles": 2754,
+      "bbox_m": {
+        "min": [
+          -426.61,
+          -449.63,
+          3.4
+        ],
+        "max": [
+          495.68,
+          466.55,
+          11.05
+        ]
+      },
+      "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",
+      "confidence": 0.8
+    },
+    {
+      "name": "B03__L00__NONE__site__005",
+      "building": "B03",
+      "level": "L00",
+      "unit": "NONE",
+      "type": "site",
+      "triangles": 179,
+      "bbox_m": {
+        "min": [
+          -101.92,
+          -172.52,
+          8.2
+        ],
+        "max": [
+          470.2,
+          254.92,
+          24.9
         ]
       },
       "source_ref": "FLOORPLAN_1_TO_1_CALIBRATED_WITH_EXTERIOR_RENDERS",

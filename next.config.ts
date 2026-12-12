@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/": ["./assets/geometry/mocire-h-3d-calibration.json"],
+  },
   turbopack: {
     rules: {
       "globals.css": {

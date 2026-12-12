@@ -8,7 +8,7 @@ import type { BuildingCalibration, SelectorFloor, SelectorUnit } from "@/lib/moc
 import { STATUS_META } from "@/lib/mocire/status-colors";
 import { CC0SiteProps } from "./CC0SiteProps";
 
-export type CameraPresetId = "se" | "south" | "sw" | "north" | "aerial";
+export type CameraPresetId = "se" | "south" | "sw" | "north" | "aerial" | "earth";
 export type LightingMood = "day" | "golden";
 
 export type CameraPreset = {
@@ -61,7 +61,64 @@ export function getCameraPresets(b: BuildingCalibration): CameraPreset[] {
       position: [cx - 66, 72, cz + 168],
       target: [cx - 2, 5, cz + 38],
     },
+    {
+      id: "earth",
+      label: "Satelit Zadar",
+      shortLabel: "Zadar",
+      position: [cx + 46, 136, cz - 196],
+      target: [cx - 6, 4, cz + 92],
+    },
   ];
+}
+
+const EARTH_SAT_URL = "/models/mocire-h/zadar_earth_sat.jpg?v=1";
+const EARTH_SAT_SIZE_M = 1400;
+
+/** Real aligned Esri World Imagery satellite ground plane (1400m x 1400m) centered on Building H. */
+function EarthSatelliteGround({
+  building,
+  visible,
+  isGolden,
+}: {
+  building: BuildingCalibration;
+  visible: boolean;
+  isGolden: boolean;
+}) {
+  const { gl } = useThree();
+  const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
+  const satTexture = useTexture(EARTH_SAT_URL, (loaded) => {
+    const tex = Array.isArray(loaded) ? loaded[0] : loaded;
+    if (tex) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+    }
+  });
+
+  const cx = building.width_x * 0.5;
+  const cz = -building.depth_y * 0.5;
+  const outerColor = isGolden ? "#5d5a48" : "#4b5a42";
+
+  return (
+    <group name="earth-satellite-ground">
+      {/* Subtle seamless distant horizon skirt beyond 1400m satellite tile */}
+      <mesh position={[cx, -0.34, cz]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+        <planeGeometry args={[3400, 3400]} />
+        <meshStandardMaterial color={visible ? outerColor : "#465838"} roughness={0.96} metalness={0.0} />
+      </mesh>
+      {visible && (
+        <mesh position={[cx, -0.22, cz]} rotation={[-Math.PI * 0.5, 0, 0]} receiveShadow>
+          <planeGeometry args={[EARTH_SAT_SIZE_M, EARTH_SAT_SIZE_M]} />
+          <meshStandardMaterial
+            map={satTexture}
+            roughness={0.94}
+            metalness={0.0}
+            envMapIntensity={0.35}
+          />
+        </mesh>
+      )}
+    </group>
+  );
 }
 
 /** Custom cinematic atmospheric sky dome with rich sunset gradient, glowing sun halo, and warm cloud veil. */
@@ -81,7 +138,7 @@ function CinematicSkyDome({ isGolden }: { isGolden: boolean }) {
   );
 
   return (
-    <mesh scale={[580, 580, 580]} frustumCulled={false}>
+    <mesh scale={[1200, 1200, 1200]} frustumCulled={false}>
       <sphereGeometry args={[1, 32, 24]} />
       <shaderMaterial
         key={isGolden ? "golden" : "day"}
@@ -183,6 +240,7 @@ type Props = {
   selectedUnitId: string | null;
   hoveredUnitId: string | null;
   showAllOverlays: boolean;
+  showEarth: boolean;
   onHoverUnit: (info: HoverPointerInfo | null) => void;
   onSelectUnit: (unit: SelectorUnit) => void;
   onCompassAngle: (deg: number) => void;
@@ -206,7 +264,7 @@ function computeFloorplanPlane(
 ) {
   const plan =
     floor.plans.find((p) => p.variant === variant) ?? floor.plans[0];
-  if (!plan) return null;
+  if (!plan || !plan.image_url) return null;
 
   const W = b.width_x;
   const D = b.depth_y;
@@ -579,11 +637,13 @@ function MocireBuildingModel({
   viewMode,
   activeFloorId,
   lightingMood,
+  showEarth,
 }: {
   modelUrl: string;
   viewMode: "3d" | "plan3d";
   activeFloorId: string;
   lightingMood: LightingMood;
+  showEarth: boolean;
 }) {
   const { scene } = useGLTF(modelUrl);
 
@@ -624,6 +684,11 @@ function MocireBuildingModel({
         }
       }
 
+      if (obj.name.startsWith("B03__")) {
+        obj.visible = showEarth;
+        return;
+      }
+
       const match = /^B01__(L0[0-4])__/.exec(obj.name);
       if (match) {
         const objFloorIdx = FLOOR_ORDER[match[1]] ?? 0;
@@ -637,7 +702,7 @@ function MocireBuildingModel({
         }
       }
     });
-  }, [scene, viewMode, activeFloorId, lightingMood]);
+  }, [scene, viewMode, activeFloorId, lightingMood, showEarth]);
 
   return <primitive object={scene} />;
 }
@@ -827,7 +892,7 @@ export function BuildingCanvas3D(props: Props) {
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: initialPreset.position, fov: 35, near: 0.4, far: 820 }}
+        camera={{ position: initialPreset.position, fov: 35, near: 0.4, far: 2200 }}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -836,7 +901,7 @@ export function BuildingCanvas3D(props: Props) {
         onPointerMissed={handleMiss}
       >
         <color attach="background" args={[fogColor]} />
-        <fog attach="fog" args={[fogColor, 165, 385]} />
+        <fog attach="fog" args={[fogColor, 380, 960]} />
 
         {/* Cinematic Adriatic Golden-Hour / Daylight Sky Dome with Sunset Clouds & Solar Halo */}
         <CinematicSkyDome isGolden={isGolden} />
@@ -881,7 +946,17 @@ export function BuildingCanvas3D(props: Props) {
           viewMode={props.viewMode}
           activeFloorId={props.activeFloorId}
           lightingMood={props.lightingMood}
+          showEarth={props.showEarth}
         />
+
+        {/* Real aligned Esri World Imagery aerial satellite ground (1400m x 1400m around Zadar Močire) */}
+        <Suspense fallback={null}>
+          <EarthSatelliteGround
+            building={props.building}
+            visible={props.showEarth}
+            isGolden={isGolden}
+          />
+        </Suspense>
 
         {/* Downloaded CC0 pre-made 3D trees, shrubs, and modern parked cars */}
         <Suspense fallback={null}>
@@ -931,7 +1006,7 @@ export function BuildingCanvas3D(props: Props) {
           enableDamping
           dampingFactor={0.07}
           minDistance={15}
-          maxDistance={135}
+          maxDistance={460}
           maxPolarAngle={Math.PI * 0.482}
           minPolarAngle={0.08}
         />

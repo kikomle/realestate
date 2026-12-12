@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type {
@@ -102,6 +103,11 @@ type RawCalibDoc = {
   floors: Record<string, { z0: number; z1: number; label: string }>;
   units: (UnitGeometry3D & {
     unit_id: string;
+    floor_id: string;
+    status: string;
+    unit_type: string;
+    listing_area_m2: number;
+    np_total_m2: number | null;
     has_balcony: boolean;
     has_loggia: boolean;
     has_terrace: boolean;
@@ -123,17 +129,166 @@ function unitSlug(unitId: string): string {
   return unitId.replace(/\s+/g, "-");
 }
 
+function buildPublicVectorPlan(
+  floorId: string,
+  floorUnits: readonly SelectorUnit[],
+  calibDoc: RawCalibDoc,
+): FloorPlanDrawing {
+  // Map building meters (x: -6..W+6, y: -6..D+6) to a crisp 1920x680 SVG viewBox
+  const padX = 6;
+  const padY = 6;
+  const spanX = calibDoc.building_m.width_x + padX * 2;
+  const spanY = calibDoc.building_m.depth_y + padY * 2;
+  const widthPx = 1920;
+  const heightPx = Math.round((spanY / spanX) * widthPx);
+
+  const toSvg = (mx: number, my: number) => {
+    const sx = ((mx + padX) / spanX) * widthPx;
+    const sy = ((calibDoc.building_m.depth_y + padY - my) / spanY) * heightPx;
+    return `${sx.toFixed(1)},${sy.toFixed(1)}`;
+  };
+
+  const polygons = floorUnits.map((u) => {
+    const pts = u.geometry3d.polygon_m;
+    const polyPts =
+      pts.length >= 3
+        ? pts.map(([x, y]) => toSvg(x, y)).join(" ")
+        : [
+            toSvg(u.geometry3d.building_bbox_m.x0, u.geometry3d.building_bbox_m.y0),
+            toSvg(u.geometry3d.building_bbox_m.x1, u.geometry3d.building_bbox_m.y0),
+            toSvg(u.geometry3d.building_bbox_m.x1, u.geometry3d.building_bbox_m.y1),
+            toSvg(u.geometry3d.building_bbox_m.x0, u.geometry3d.building_bbox_m.y1),
+          ].join(" ");
+    return { unitId: u.unit_id, points: polyPts };
+  });
+
+  return {
+    image_id: `vector-${floorId.toLowerCase()}`,
+    variant: "main",
+    width_px: widthPx,
+    height_px: heightPx,
+    viewBox: `0 0 ${widthPx} ${heightPx}`,
+    image_url: "",
+    polygons,
+  };
+}
+
 export async function loadSelectorDataset(): Promise<SelectorDataset> {
   const cwd = process.cwd();
-  const [floorsRaw, aptsRaw, calibRaw] = await Promise.all([
-    readFile(join(cwd, "src/data/floors.json"), "utf8"),
-    readFile(join(cwd, "src/data/apartments.json"), "utf8"),
-    readFile(join(cwd, "assets/geometry/mocire-h-3d-calibration.json"), "utf8"),
+  const calibRaw = await readFile(join(cwd, "assets/geometry/mocire-h-3d-calibration.json"), "utf8");
+  const calibDoc = JSON.parse(calibRaw) as RawCalibDoc;
+
+  const floorsPath = join(cwd, "src/data/floors.json");
+  const aptsPath = join(cwd, "src/data/apartments.json");
+  const hasPrivateData = existsSync(floorsPath) && existsSync(aptsPath);
+  const hasPrivateMedia = existsSync(join(cwd, "assets/source/mocire-zadar-h/raw"));
+
+  // Public/Vercel-safe path: build full 94-unit interactive dataset from calibrated first-party geometry
+  // without requiring private third-party Sigma drawings or raw source snapshots.
+  if (!hasPrivateData) {
+    const floorOrder = ["L00", "L01", "L02", "L03", "L04"];
+    const units: SelectorUnit[] = calibDoc.units.map((geom) => {
+      const floorBand = calibDoc.floors[geom.floor_id];
+      const slug = unitSlug(geom.unit_id);
+      const areaM2 = geom.listing_area_m2;
+      const extLabel = geom.has_terrace
+        ? "Terasa/Vrt"
+        : geom.has_loggia
+          ? "Lođa"
+          : geom.has_balcony
+            ? "Balkon"
+            : null;
+      return {
+        unit_id: geom.unit_id,
+        slug,
+        floor_id: geom.floor_id,
+        floor_label: floorBand?.label ?? geom.floor_id,
+        floor_index: FLOOR_INDICES[geom.floor_id] ?? 0,
+        status: normalizeStatus(geom.status),
+        status_as_of: "2026-11-23",
+        unit_type: geom.unit_type,
+        rooms_count: ROOM_COUNT_MAP[geom.unit_type] ?? 2,
+        listing_area_m2: areaM2,
+        listing_area_raw: areaM2.toFixed(2).replace(".", ","),
+        np_total_m2: geom.np_total_m2 ?? null,
+        nkp_total_m2: null,
+        exterior_area_m2: 0,
+        exterior_label: extLabel,
+        has_balcony: geom.has_balcony,
+        has_loggia: geom.has_loggia,
+        has_terrace: geom.has_terrace,
+        price: null,
+        orientation: null,
+        source_ref: "CALIBRATED_MODEL",
+        pdf_url: null,
+        inquiry_url: "https://www.sigma.hr/upit-za-stan/",
+        unit_plan_url: null,
+        rooms: [],
+        geometry3d: {
+          primary_side: geom.primary_side,
+          facades: geom.facades,
+          has_south_balcony: geom.has_south_balcony,
+          balcony_span_x: geom.balcony_span_x,
+          building_bbox_m: geom.building_bbox_m,
+          raw_bbox_m: geom.raw_bbox_m,
+          polygon_m: geom.polygon_m,
+        },
+      };
+    });
+
+    units.sort((a, b) => {
+      if (a.floor_index !== b.floor_index) return a.floor_index - b.floor_index;
+      const na = Number(a.unit_id.split(".")[1] ?? 0);
+      const nb = Number(b.unit_id.split(".")[1] ?? 0);
+      return na - nb;
+    });
+
+    const floors: SelectorFloor[] = floorOrder
+      .filter((fid) => calibDoc.floors[fid])
+      .map((fid) => {
+        const band = calibDoc.floors[fid];
+        const fUnits = units.filter((u) => u.floor_id === fid);
+        return {
+          floor_id: fid,
+          floor_index: FLOOR_INDICES[fid] ?? 0,
+          label: band.label,
+          short_label: SHORT_FLOOR_LABELS[fid] ?? fid,
+          z0: band.z0,
+          z1: band.z1,
+          unit_ids: fUnits.map((u) => u.unit_id),
+          available_count: fUnits.filter((u) => u.status === "Slobodno").length,
+          reserved_count: fUnits.filter((u) => u.status === "Rezervirano").length,
+          sold_count: fUnits.filter((u) => u.status === "Prodano").length,
+          plans: [buildPublicVectorPlan(fid, fUnits, calibDoc)],
+        };
+      });
+
+    return {
+      project: "Močire Zadar H",
+      building: "Zgrada H",
+      location: "Zadar, Hrvatska",
+      source_url: "https://www.sigma.hr/projekti/mocire-zadar-h/",
+      as_of_date: "2026-11-23",
+      model_url: "/models/mocire-h/mocire_h.glb?v=9",
+      building_m: {
+        ...calibDoc.building_m,
+        px_per_m: calibDoc.px_per_m,
+        estimation_flag: calibDoc.estimation_flag,
+        method: calibDoc.method,
+      },
+      floors,
+      units,
+      exterior_photos: [],
+    };
+  }
+
+  const [floorsRaw, aptsRaw] = await Promise.all([
+    readFile(floorsPath, "utf8"),
+    readFile(aptsPath, "utf8"),
   ]);
 
   const floorsDoc = JSON.parse(floorsRaw) as RawFloorsDoc;
   const aptsDoc = JSON.parse(aptsRaw) as RawAptsDoc;
-  const calibDoc = JSON.parse(calibRaw) as RawCalibDoc;
 
   const calibById = new Map(calibDoc.units.map((u) => [u.unit_id, u]));
   const floorLabelById = new Map(floorsDoc.floors.map((f) => [f.floor_id, f.label]));
@@ -189,7 +344,7 @@ export async function loadSelectorDataset(): Promise<SelectorDataset> {
       source_ref: u.source_ref,
       pdf_url: u.sheet?.source_url ?? null,
       inquiry_url: "https://www.sigma.hr/upit-za-stan/",
-      unit_plan_url: `/api/mocire/media/unit/${slug}`,
+      unit_plan_url: hasPrivateMedia ? `/api/mocire/media/unit/${slug}` : null,
       rooms,
       geometry3d: {
         primary_side: geom.primary_side,
@@ -260,7 +415,7 @@ export async function loadSelectorDataset(): Promise<SelectorDataset> {
     location: "Zadar, Hrvatska",
     source_url: "https://www.sigma.hr/projekti/mocire-zadar-h/",
     as_of_date: asOfDate,
-    model_url: "/models/mocire-h/mocire_h.glb?v=8",
+    model_url: "/models/mocire-h/mocire_h.glb?v=9",
     building_m: {
       ...calibDoc.building_m,
       px_per_m: calibDoc.px_per_m,
@@ -269,6 +424,6 @@ export async function loadSelectorDataset(): Promise<SelectorDataset> {
     },
     floors,
     units,
-    exterior_photos: EXTERIOR_PHOTOS,
+    exterior_photos: hasPrivateMedia ? EXTERIOR_PHOTOS : [],
   };
 }
